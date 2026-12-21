@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "generate:build": "prisma generate && next build",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "studio": "prisma studio",
@@ -76,5 +76,8 @@
   },
   "overrides": {
     "postcss": "^8.5.35"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
