@@ -1,16 +1,17 @@
-import { authMiddleware } from "@clerk/nextjs";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-export default authMiddleware({
-  publicRoutes: [
-    //Routes avaliable to public and private users
-    "/",
-    "/api/clerk",
-    "/poll/(.*)",
-    "/api/poll/vote-poll/publicuser",
-    "/announcements",
-  ],
+const isPublic = createRouteMatcher([
+  "/",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/api/clerk",
+  "/poll/(.*)",
+  "/api/poll/vote-poll/publicuser",
+  "/announcements",
+]);
 
-  ignoredRoutes: ["/api/poll/vote-poll/publicuser"],
+export default clerkMiddleware(async (auth, request) => {
+  if (!isPublic(request)) await auth.protect();
 });
 
 export const config = {

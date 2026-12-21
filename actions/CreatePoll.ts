@@ -2,14 +2,14 @@
 import { prisma } from "@/lib/db";
 import type { PollT } from "@/types/PollData";
 import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { Poll } from "@prisma/client";
 type CreatePollT = {
   poll: PollT;
 };
 
 export const createPoll = async ({ poll }: CreatePollT) => {
-  const { userId } = auth();
+  const { userId } = await auth();
   if (!userId) redirect("/sign-in");
   let newPoll: Poll;
   try {

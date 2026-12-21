@@ -1,6 +1,6 @@
 import MainNavbar from "@/components/Navbar/MainNavbar";
 import React from "react";
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 
@@ -10,8 +10,8 @@ const POINTS = [
   "Beautifying the UI",
 ];
 
-const Page = () => {
-  const { userId } = auth();
+const Page = async () => {
+  const { userId } = await auth();
   return (
     <div className='h-screen flex flex-col'>
       <div>

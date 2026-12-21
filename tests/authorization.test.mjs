@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 async function route(path, userId, prisma) {
   const module = new vm.SourceTextModule(stripTypeScriptTypes(readFileSync(new URL(path, import.meta.url), 'utf8')));
-  const mocks = { 'next/cache': {revalidatePath: () => {}}, 'next/navigation': {redirect: () => {throw Error('redirect')}},  'next/server': { NextResponse: Response }, '@clerk/nextjs': { auth: () => ({ userId }) }, '@/lib/db': { prisma } };
+  const mocks = { 'next/cache': {revalidatePath: () => {}}, 'next/navigation': {redirect: () => {throw Error('redirect')}},  'next/server': { NextResponse: Response }, '@clerk/nextjs/server': { auth: () => ({ userId }) }, '@/lib/db': { prisma } };
   const shared = new vm.SourceTextModule(stripTypeScriptTypes(readFileSync(new URL('../lib/pollMutations.ts', import.meta.url), 'utf8')));
   const link = name => name === '@/lib/pollMutations' ? shared : new vm.SyntheticModule(Object.keys(mocks[name]), function () {
     for (const [key, value] of Object.entries(mocks[name])) this.setExport(key, value);

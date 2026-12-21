@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
 export const getPolls = async ({
@@ -13,7 +13,7 @@ export const getPolls = async ({
   offset?: number;
   limit?: number;
 }) => {
-  const { userId } = auth();
+  const { userId } = await auth();
   if (!userId) redirect("/sign-in");
   const where = {
     user: { externalId: userId },
@@ -36,7 +36,7 @@ export const getPolls = async ({
 };
 
 export const getPollbyTitle = async (pollID: string) => {
-  const { userId } = auth();
+  const { userId } = await auth();
   if (!userId) redirect("/sign-in");
 
   let poll;
@@ -57,7 +57,7 @@ export const getPollbyTitle = async (pollID: string) => {
 };
 
 export const getPoll = async (pollId: string) => {
-  const { userId } = auth();
+  const { userId } = await auth();
   if (!userId) redirect("/sign-in");
 
   let polls;

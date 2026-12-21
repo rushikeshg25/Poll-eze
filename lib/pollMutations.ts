@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/db";
 
 function validId(value: unknown): value is string {
@@ -6,7 +6,7 @@ function validId(value: unknown): value is string {
 }
 
 export async function changeOwnedPoll(pollId: unknown, operation: "delete" | "reset") {
-  const { userId } = auth();
+  const { userId } = await auth();
   if (!userId) return { status: 401 };
   if (!validId(pollId)) return { status: 400 };
 
@@ -35,7 +35,7 @@ export async function changeOwnedPoll(pollId: unknown, operation: "delete" | "re
 }
 
 export async function recordVote(optionId: unknown, pollId: unknown, mode: "public" | "authorized") {
-  const userId = mode === "authorized" ? auth().userId : null;
+  const userId = mode === "authorized" ? (await auth()).userId : null;
   if (mode === "authorized" && !userId) return { status: 401 };
   if (!validId(optionId) || (mode === "authorized" && !validId(pollId))) {
     return { status: 400 };

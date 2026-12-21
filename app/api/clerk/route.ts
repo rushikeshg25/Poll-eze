@@ -1,19 +1,12 @@
 import { WebhookEvent } from "@clerk/nextjs/server";
-import { headers } from "next/headers";
 import { Webhook } from "svix";
 import { prisma } from "@/lib/db";
-
-type PayloadDataT = {
-  first_name: string;
-  last_name: string;
-  id: string;
-};
 
 const webhookSecret = process.env.WEBHOOK_SECRET || ``;
 
 async function validateRequest(request: Request) {
   const payloadString = await request.text();
-  const headerPayload = headers();
+  const headerPayload = request.headers;
 
   const svixHeaders = {
     "svix-id": headerPayload.get("svix-id")!,
@@ -25,66 +18,27 @@ async function validateRequest(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const payload = await validateRequest(request);
+  if (!webhookSecret) return new Response("Webhook unavailable", { status: 500 });
+  const payload = await validateRequest(request).catch(() => null);
+  if (!payload) return new Response("Invalid signature", { status: 400 });
 
-  const UserId = payload.data.id as string;
-  //@ts-ignore
-  const firstName = payload.data.first_name;
-  //@ts-ignore
-  const lastName = payload.data.last_name;
-  //@ts-ignore
-  const email = payload.data.email_addresses[0].email_address as string;
-
-  if (payload.type === "user.created") {
-    const user = await prisma.user.findUnique({
-      where: {
-        email: email,
-      },
-    });
-    if (!user) {
-      await prisma.user.create({
-        data: {
-          externalId: UserId,
-          firstName: firstName,
-          lastName: lastName,
-          email: email,
-        },
-      });
+  if (payload.type === "user.deleted") {
+    if (payload.data.id) {
+      await prisma.user.deleteMany({ where: { externalId: payload.data.id } });
     }
-  } else if (payload.type === "user.updated") {
+  } else if (payload.type === "user.created" || payload.type === "user.updated") {
+    const { id, first_name, last_name, email_addresses, primary_email_address_id } = payload.data;
+    const primary = email_addresses.find((address) => address.id === primary_email_address_id);
+    const profile = {
+      firstName: first_name,
+      lastName: last_name,
+      email: primary?.email_address ?? email_addresses[0]?.email_address ?? null,
+    };
     await prisma.user.upsert({
-      where: {
-        externalId: UserId,
-      },
-      update: {
-        firstName: firstName,
-        lastName: lastName,
-      },
-      create: {
-        email: email,
-        externalId: UserId,
-        firstName: firstName,
-        lastName: lastName,
-      },
+      where: { externalId: id },
+      update: profile,
+      create: { ...profile, externalId: id },
     });
   }
-  //check if user is already present
-  else if (payload.type === "user.deleted") {
-    const user = await prisma.user.findUnique({
-      where: {
-        email: email,
-        externalId: UserId,
-      },
-    });
-    if (user) {
-      await prisma.user.delete({
-        where: {
-          email: email,
-          externalId: UserId,
-        },
-      });
-    }
-  }
-
   return Response.json({ message: "Received" });
 }
