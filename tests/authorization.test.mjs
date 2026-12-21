@@ -81,3 +81,21 @@ test('list and count both use the signed-in account and the same search', async 
   assert.equal(queries[0].user.externalId, 'actor');
   assert.deepEqual(queries[0], queries[1]);
 });
+
+test('create includes all options in the same write and ignores supplied votes and owner', async () => {
+  let data;
+  const db = {
+    user: { findUnique: async ({where}) => where },
+    poll: { create: async query => { data = query.data; return {id: 'poll'}; } },
+  };
+  const {createPoll} = await route('../actions/CreatePoll.ts', 'actor', db);
+  const poll = {UserId:'other', title:'Question', Duration:1, Options:[{title:'Yes', votes:7},{title:'No'}]};
+  assert.equal((await createPoll({poll})).id, 'poll');
+  assert.equal(data.user.connect.externalId, 'actor');
+  assert.deepEqual(data.options.create, [
+    {title:'Yes', votes:0, totalVotes:0}, {title:'No', votes:0, totalVotes:0},
+  ]);
+  db.poll.create = async () => { throw Error('write failed'); };
+  const post = await route('../app/api/poll/create-poll/route.ts', 'actor', db);
+  assert.equal((await post(request({poll}))).status, 500);
+});

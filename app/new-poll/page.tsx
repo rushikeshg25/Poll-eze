@@ -39,12 +39,16 @@ type OptionT = {
 const Page = () => {
   const buttonRef = useRef<any>();
 
-  const { userId } = useAuth();
-  if (!userId) {
+  const { userId, isLoaded } = useAuth();
+  if (isLoaded && !userId) {
     redirect("/sign-in");
   }
-  const { data, mutate: server_CreatePoll } = useMutation({
-    mutationFn: createPoll,
+  const { data, mutate: submitPoll, isPending } = useMutation({
+    mutationFn: async (poll: PollT) => {
+      const result = await createPoll({ poll });
+      if (!result.success || !result.id) throw new Error(result.message);
+      return result.id;
+    },
     onSuccess: () => {
       confetti({
         particleCount: 150,
@@ -55,12 +59,12 @@ const Page = () => {
       toast({
         title: "Poll Created",
       });
-      setCurrentStep((value) => value + 1);
+      setCurrentStep(3);
     },
     onError: (error) => {
       toast({
-        title: "We ran into some Issue",
-        description: JSON.stringify(error),
+        title: "Could not create poll",
+        description: error.message,
       });
     },
   });
@@ -69,7 +73,6 @@ const Page = () => {
   const [isNextDisabled, setIsNextDisabled] = useState<boolean>(false);
   const { options } = useStore();
   const [currentStep, setCurrentStep] = useState<number>(0);
-  const [hasFinished, setHasFinished] = useState<boolean>(false);
   const [poll, setPoll] = useState<PollT>({
     UserId: "",
     description: "",
@@ -101,16 +104,6 @@ const Page = () => {
 
   const addOptions = (options: OptionT[]) => {
     setPoll({ ...poll, Options: options });
-  };
-
-  const createPollHandler = async () => {
-    setHasFinished(true);
-    setPoll({ ...poll, UserId: userId });
-    try {
-      await server_CreatePoll({
-        poll: poll,
-      });
-    } catch (error) {}
   };
 
   const STEPS = [
@@ -189,7 +182,7 @@ const Page = () => {
           {currentStep === 3 ? null : (
             <div className='flex justify-center gap-2'>
               {currentStep === 0 || currentStep === 3 ? null : (
-                <Button onClick={onPrevious}>
+                <Button onClick={onPrevious} disabled={isPending}>
                   <div className='flex items-center justify-center '>
                     <ChevronLeft />
                     Back
@@ -198,7 +191,7 @@ const Page = () => {
               )}
 
               {currentStep === 2 ? (
-                <Button onClick={createPollHandler}>
+                <Button onClick={() => submitPoll(poll)} disabled={isPending || !userId}>
                   <div
                     className='flex items-center justify-center '
                     ref={buttonRef}
@@ -217,13 +210,13 @@ const Page = () => {
               )}
             </div>
           )}
-          {hasFinished && (
+          {data && (
             <div className='flex justify-center items-center gap-2'>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div>
-                      <CopyClipboard pollId={data?.id as string} />
+                      <CopyClipboard pollId={data} />
                     </div>
                   </TooltipTrigger>
                   <TooltipContent>
@@ -235,7 +228,7 @@ const Page = () => {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div>
-                      <OpenPoll pollId={data?.id as string} />
+                      <OpenPoll pollId={data} />
                     </div>
                   </TooltipTrigger>
                   <TooltipContent>

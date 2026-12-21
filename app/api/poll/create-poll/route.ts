@@ -22,31 +22,22 @@ export async function POST(req: Request) {
     });
     if (!prismaId) return NextResponse.redirect(new URL("/sign-in", req.url));
 
-    const newPoll = await prisma.poll.create({
+    await prisma.poll.create({
       data: {
         PolltotalVotes: 0,
         title: poll.title,
         description: poll.description,
         Duration: Number(poll.Duration),
+        options: {
+          create: poll.Options.map(({ title }) => ({ title, votes: 0, totalVotes: 0 })),
+        },
         user: {
           connect: { externalId: prismaId.externalId },
         },
       },
     });
-
-    poll.Options.map(
-      async (option) =>
-        await prisma.option.create({
-          data: {
-            totalVotes: 0,
-            title: option.title,
-            PollId: newPoll.id,
-            votes: 0,
-          },
-        })
-    );
   } catch (error) {
-    console.log("Create Entry Error", error);
+    return NextResponse.json({ error: "Could not create poll" }, { status: 500 });
   }
 
   return NextResponse.json({ userId }, { status: 200 });

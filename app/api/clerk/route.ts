@@ -1,4 +1,4 @@
-import { WebhookEvent } from "@clerk/nextjs/server";
+import type { WebhookEvent } from "@clerk/nextjs/server";
 import { Webhook } from "svix";
 import { prisma } from "@/lib/db";
 
@@ -24,7 +24,15 @@ export async function POST(request: Request) {
 
   if (payload.type === "user.deleted") {
     if (payload.data.id) {
-      await prisma.user.deleteMany({ where: { externalId: payload.data.id } });
+      const externalId = payload.data.id;
+      // Polls require an owner. Clear profile data without cascading into shared polls.
+      await prisma.$transaction([
+        prisma.user.deleteMany({ where: { externalId, polls: { none: {} } } }),
+        prisma.user.updateMany({
+          where: { externalId },
+          data: { firstName: null, lastName: null, email: null },
+        }),
+      ]);
     }
   } else if (payload.type === "user.created" || payload.type === "user.updated") {
     const { id, first_name, last_name, email_addresses, primary_email_address_id } = payload.data;
