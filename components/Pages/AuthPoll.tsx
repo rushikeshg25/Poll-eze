@@ -7,18 +7,16 @@ import { AuthVote } from "@/actions/vote/AuthVote";
 type AuthPollT = {
   poll: PollwithOptionT;
   optionVoted: string | null;
-  userId: string;
 };
 
-const AuthPoll = ({ poll, optionVoted, userId }: AuthPollT) => {
-  const { mutate: server_AuthVote } = useMutation({
+const AuthPoll = ({ poll, optionVoted }: AuthPollT) => {
+  const { mutateAsync: server_AuthVote } = useMutation({
     mutationFn: AuthVote,
   });
 
   const voteApiHandler = async (optionId: string) => {
-    const response = await server_AuthVote({
+    await server_AuthVote({
       optionId: optionId,
-      userId: userId,
       pollId: poll.id,
     });
   };

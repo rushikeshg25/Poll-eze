@@ -29,7 +29,6 @@ const Page = async ({
     offset,
     limit,
     search,
-    userId,
   });
 
   return (

@@ -1,53 +1,8 @@
 "use server";
-type PublicvoteT = {
-  optionId: string;
-};
+import { recordVote } from "@/lib/pollMutations";
 
-import { prisma } from "@/lib/db";
-
-export const votePublicPoll = async ({ optionId }: PublicvoteT) => {
-  const option = await prisma.option.findUnique({
-    where: {
-      id: optionId,
-    },
-  });
-
-  await prisma.option.update({
-    where: {
-      id: optionId,
-    },
-    data: {
-      votes: {
-        increment: 1,
-      },
-    },
-  });
-
-  const poll = await prisma.poll.update({
-    where: {
-      id: option?.PollId,
-    },
-    data: {
-      PolltotalVotes: {
-        increment: 1,
-      },
-    },
-    include: {
-      options: true,
-    },
-  });
-
-  const options = poll.options.map(async (option) => {
-    await prisma.option.update({
-      where: {
-        id: option.id,
-      },
-      data: {
-        totalVotes: {
-          increment: 1,
-        },
-      },
-    });
-  });
+export const votePublicPoll = async ({ optionId }: { optionId: string }) => {
+  const result = await recordVote(optionId, undefined, "public");
+  if (result.status !== 200) throw new Error("Poll request rejected");
   return { success: "success" };
 };

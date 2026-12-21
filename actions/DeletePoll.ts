@@ -1,25 +1,8 @@
 "use server";
+import { changeOwnedPoll } from "@/lib/pollMutations";
 
-type DeletePollT = {
-  pollId: string;
-};
-import { prisma } from "@/lib/db";
-
-export const DeletePollAction = async ({ pollId }: DeletePollT) => {
-  await prisma.vote.deleteMany({
-    where: {
-      Pvote: pollId,
-    },
-  });
-  await prisma.option.deleteMany({
-    where: {
-      PollId: pollId,
-    },
-  });
-  await prisma.poll.delete({
-    where: {
-      id: pollId,
-    },
-  });
+export const DeletePollAction = async ({ pollId }: { pollId: string }) => {
+  const result = await changeOwnedPoll(pollId, "delete");
+  if (result.status !== 200) throw new Error("Poll request rejected");
   return { success: true, message: "Poll Deleted" };
 };

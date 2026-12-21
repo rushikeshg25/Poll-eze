@@ -24,7 +24,7 @@ export default async function Page({ params }: { params: { id: string } }) {
       />
       <div className='flex flex-col  items-center justify-center  flex-1 w-full  h-full '>
         <div className='min-w-[33.3%] -mt-6'>
-          <AuthPoll poll={poll} optionVoted={optionVoted} userId={userId} />
+          <AuthPoll poll={poll} optionVoted={optionVoted} />
         </div>
       </div>
     </div>

@@ -52,7 +52,7 @@ const PublicPoll = ({ poll }: { poll: PollwithOptionT }) => {
     refetchOnWindowFocus: true,
   });
 
-  const { mutate: server_votePublicPoll } = useMutation({
+  const { mutateAsync: server_votePublicPoll } = useMutation({
     mutationFn: votePublicPoll,
   });
 
