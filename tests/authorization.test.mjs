@@ -43,7 +43,7 @@ test('delete requires authentication and a poll id before database access', asyn
 test('authorized vote uses session identity and validates option membership', async () => {
   let recorded;
   const tx = {
-    option: { findFirst: async ({where}) => where.id === 'option' && where.PollId === 'poll' ? { id: 'option', PollId: 'poll' } : null,
+    option: { findFirst: async ({where}) => where.id === 'option' && where.PollId === 'poll' ? { id: 'option', PollId: 'poll', poll: { created: new Date(), Duration: 1 } } : null,
       update: async () => ({}), updateMany: async () => ({count: 1}) },
     poll: { update: async () => ({ options: [] }) },
     vote: { create: async ({data}) => { recorded = data; }, findFirst: async () => null },
@@ -66,7 +66,7 @@ test('server actions reject reset and deletion by another account before writes'
 });
 
 test('duplicate authenticated vote changes no counters', async () => {
-  const tx = {option: {findFirst: async () => ({PollId:'poll'})}, vote:{findFirst:async () => ({})}};
+  const tx = {option: {findFirst: async () => ({PollId:'poll', poll: {created: new Date(), Duration: 1}})}, vote:{findFirst:async () => ({})}};
   const {AuthVote} = await route('../actions/vote/AuthVote.ts', 'actor', {$transaction: async fn => fn(tx)});
   await assert.rejects(AuthVote({optionId:'a',pollId:'poll'}), /rejected/);
 });
@@ -99,3 +99,15 @@ test('create includes all options in the same write and ignores supplied votes a
   const post = await route('../app/api/poll/create-poll/route.ts', 'actor', db);
   assert.equal((await post(request({poll}))).status, 500);
 });
+
+for (const mode of ['authorized', 'publicuser']) {
+  test(`closed polls reject ${mode} votes before any write`, async () => {
+    const tx = { option: { findFirst: async () => ({
+      PollId: 'poll', poll: { created: new Date(Date.now() - 3_600_000), Duration: 1 },
+    }) } };
+    const post = await route(`../app/api/poll/vote-poll/${mode}/route.ts`, mode === 'authorized' ? 'actor' : null, {
+      $transaction: async fn => fn(tx),
+    });
+    assert.equal((await post(request({optionId: 'option', pollId: 'poll'}))).status, 409);
+  });
+}

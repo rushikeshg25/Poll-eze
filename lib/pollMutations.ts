@@ -42,10 +42,15 @@ export async function recordVote(optionId: unknown, pollId: unknown, mode: "publ
   }
   try {
     return await prisma.$transaction(async (tx) => {
-      const option = await tx.option.findFirst({
+      const match = await tx.option.findFirst({
+        include: { poll: { select: { created: true, Duration: true } } },
         where: { id: optionId, PollId: mode === "authorized" ? pollId as string : undefined },
       });
-      if (!option) return { status: 404 };
+      if (!match) return { status: 404 };
+      const { poll, ...option } = match;
+      if (!poll.Duration || Date.now() >= poll.created.getTime() + poll.Duration * 3_600_000) {
+        return { status: 409 };
+      }
       const id = option.PollId;
       if (userId) {
         const previous = await tx.vote.findFirst({ where: { userId, Pvote: id } });
