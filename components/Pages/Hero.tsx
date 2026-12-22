@@ -1,9 +1,9 @@
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import LandingPagePoll from "../ui/LandingPagePoll";
 import HeroDesc from "./HeroDesc";
 
-const Hero = () => {
-  const { userId } = auth();
+const Hero = async () => {
+  const { userId } = await auth();
 
   return (
     <section className='relative bg-white py-32 lg:py-36 dark:bg-black'>

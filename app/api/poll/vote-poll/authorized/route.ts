@@ -1,64 +1,15 @@
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs";
-import { prisma } from "@/lib/db";
+import { recordVote } from "@/lib/pollMutations";
 
-export async function POST(Request: Request) {
-  const { userId } = auth();
-  if (!userId) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
-  const body = await Request.json();
-  const optionId = body.optionId as string;
-  const id = body.userId as string;
-  const pollId = body.pollId as string;
-
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
   try {
-    const option = await prisma.option.update({
-      where: {
-        id: optionId,
-      },
-      data: {
-        votes: {
-          increment: 1,
-        },
-      },
-    });
-    const poll = await prisma.poll.update({
-      where: {
-        id: pollId,
-      },
-      data: {
-        PolltotalVotes: {
-          increment: 1,
-        },
-      },
-      include: {
-        options: true,
-      },
-    });
-    const options = poll.options.map(async (option) => {
-      await prisma.option.update({
-        where: {
-          id: option.id,
-        },
-        data: {
-          totalVotes: {
-            increment: 1,
-          },
-        },
-      });
-    });
-
-    const vote = await prisma.vote.create({
-      data: {
-        option: optionId,
-        userId: id,
-        Pvote: pollId,
-      },
-    });
-  } catch (error) {
-    console.log("Error while Voting:", error);
+    const result = await recordVote(body?.optionId, body?.pollId, "authorized");
+    if (result.status !== 200) {
+      return NextResponse.json({ error: "Request rejected" }, { status: result.status });
+    }
+    return NextResponse.json({ success: "Voted" });
+  } catch {
+    return NextResponse.json({ error: "Request failed" }, { status: 500 });
   }
-
-  return NextResponse.json({ success: "Voted" }, { status: 200 });
 }

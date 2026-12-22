@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import MainNavbar from "@/components/Navbar/MainNavbar";
 import { redirect } from "next/navigation";
 import Polls from "@/components/Pages/Polls";
@@ -9,15 +9,16 @@ import Search from "@/components/PollUtilites/Search";
 import { Suspense } from "react";
 
 const Page = async ({
-  searchParams,
+  searchParams: query,
 }: {
-  searchParams?: {
+  searchParams?: Promise<{
     query?: string;
     page?: string;
     limit?: string;
-  };
+  }>;
 }) => {
-  const { userId } = auth();
+  const searchParams = await query;
+  const { userId } = await auth();
   if (!userId) {
     redirect("/sign-in");
   }
@@ -29,7 +30,6 @@ const Page = async ({
     offset,
     limit,
     search,
-    userId,
   });
 
   return (

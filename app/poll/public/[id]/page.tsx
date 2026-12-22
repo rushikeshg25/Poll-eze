@@ -3,8 +3,9 @@ import { fetchPoll } from "@/lib/fetchPoll";
 import type { PollwithOptionT } from "@/types/PollwithOptions";
 import PublicPoll from "@/components/Pages/PublicPoll";
 
-export default async function Page({ params }: { params: { id: string } }) {
-  const poll = (await fetchPoll(params.id)) as PollwithOptionT;
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const poll = (await fetchPoll(id)) as PollwithOptionT;
 
   return (
     <div className='flex flex-col w-full h-full'>

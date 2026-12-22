@@ -2,14 +2,14 @@
 import { prisma } from "@/lib/db";
 import type { PollT } from "@/types/PollData";
 import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs";
-import { Poll } from "@prisma/client";
+import { auth } from "@clerk/nextjs/server";
+import type { Poll } from "@prisma/client";
 type CreatePollT = {
   poll: PollT;
 };
 
 export const createPoll = async ({ poll }: CreatePollT) => {
-  const { userId } = auth();
+  const { userId } = await auth();
   if (!userId) redirect("/sign-in");
   let newPoll: Poll;
   try {
@@ -29,23 +29,14 @@ export const createPoll = async ({ poll }: CreatePollT) => {
         title: poll.title,
         description: poll.description,
         Duration: Number(poll.Duration),
+        options: {
+          create: poll.Options.map(({ title }) => ({ title, votes: 0, totalVotes: 0 })),
+        },
         user: {
           connect: { externalId: prismaId.externalId },
         },
       },
     });
-
-    poll.Options.map(
-      async (option) =>
-        await prisma.option.create({
-          data: {
-            totalVotes: 0,
-            title: option.title,
-            PollId: newPoll.id,
-            votes: 0,
-          },
-        })
-    );
   } catch (error) {
     console.log("Error while creating poll:", error);
     return { success: false, message: "Something went wrong" };

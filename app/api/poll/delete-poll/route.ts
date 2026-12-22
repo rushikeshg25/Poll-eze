@@ -1,30 +1,15 @@
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs";
-import { prisma } from "@/lib/db";
+import { changeOwnedPoll } from "@/lib/pollMutations";
 
-export async function POST(Request: Request) {
-  const { userId } = auth();
-  if (!userId) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
-  const body = await Request.json();
-  console.log("body", body);
-  const PollId = body.pollId;
-
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
   try {
-    const OptionstobeDeleted = await prisma.option.deleteMany({
-      where: {
-        PollId: PollId,
-      },
-    });
-    const PolltobeDeleted = await prisma.poll.delete({
-      where: {
-        id: PollId,
-      },
-    });
-  } catch (error) {
-    console.log("deleted", error);
+    const result = await changeOwnedPoll(body?.pollId, "delete");
+    if (!("userId" in result)) {
+      return NextResponse.json({ error: "Request rejected" }, { status: result.status });
+    }
+    return NextResponse.json({ userId: result.userId });
+  } catch {
+    return NextResponse.json({ error: "Request failed" }, { status: 500 });
   }
-
-  return NextResponse.json({ userId }, { status: 200 });
 }

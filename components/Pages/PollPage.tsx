@@ -74,8 +74,8 @@ const PollPage = ({ poll, optionVoted, voteApiHandler }: PollT) => {
 
   const voteHandler = async (optionId: string) => {
     try {
-      calculateOptionPercentages(selectedValue as string);
-      await voteApiHandler(selectedValue as string);
+      await voteApiHandler(optionId);
+      calculateOptionPercentages(optionId);
       setHasVoted(true);
       toast({
         title: `Voted for ${

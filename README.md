@@ -16,6 +16,8 @@ Copy the .env.example to .env, comment out the Database_URL and add Clerk auth k
 
 ## Normal Setup
 
+Use Node.js 24 and run `npm ci` to install dependencies. Run `npm test` for the poll regression suite.
+
 Copy the .env.example to .env and add your PostgresDB URI using Neon,supabase,docker,etc and also add Clerk auth keys and webhook in the copied .env.
 
 - Copy .env.example to .env file
